@@ -55,7 +55,7 @@ def search_url(query: str, offset: int) -> str:
     """Otto's first results page is the plain search address (what a shopper lands on); later pages add the offset."""
     return f"https://www.otto.de/suche/{query}/" if offset == 0 else SEARCH_URL.format(query=query, offset=offset)
 
-OFFSET_STEP = 60   # unverified guess at results-per-page, see caveat above
+OFFSET_STEP = 120  # otto.de shows 120 products per results page (stated by MarktRank, a tracker that reads the pages, Nov 2026; page 2 starts at position 121). The URL parameter o=<offset> is still a guess
 MAX_PAGES = ps.env_int("OTTO_MAX_PAGES", 2, 1, 10)   # results pages read per keyword = Bright Data requests per keyword per day
 
 # Matches the trailing product ID in an Otto product URL, e.g. the
