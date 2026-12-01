@@ -1,0 +1,92 @@
+name: Otto lab
+
+# A diagnostic, run by hand. It tests WHICH TYPE OF CONNECTION gets Otto's search results, because the Web Unlocker and the Browser API only ever got
+# Otto's homepage (0 of 94 search pages). MarktRank, a rank tracker for otto.de, writes that it measures "through a German connection, without a login"
+# and that otto.de "treats German data-centre addresses differently from connections out of a private household, sometimes with blocks after a few
+# searches". So this lab goes the way a shopper goes (homepage, a pause, then the search with the same cookies and the homepage as referer) over each
+# type of address you have set up, with three kinds of client, and prints which network each exit address belongs to (provider and city).
+#
+# Routes (a route only runs when its secret exists; "direct" = the GitHub runner's own address, the control, always runs unless switched off):
+#   BRIGHTDATA_PROXY_RESIDENTIAL   a Bright Data RESIDENTIAL zone (real households)      Bright Data price list: from about 2.5 to 5 USD per GB
+#   BRIGHTDATA_PROXY_ISP           a Bright Data ISP zone with 1 German IP (static, registered to an internet provider)   from about 1.3 USD per IP per month + traffic
+#   BRIGHTDATA_PROXY_DATACENTER    a Bright Data DATACENTER zone with 1 German IP (the other control)   from about 0.9 USD per IP per month
+#   BRIGHTDATA_PROXY_MOBILE        a Bright Data MOBILE zone (optional, the most expensive)
+#   LAB_PROXY_CUSTOM               any other proxy
+# Each secret is  user:password@host:port  for the zone, for example
+#   brd-customer-hl_1234abcd-zone-otto_res:THE_ZONE_PASSWORD@brd.superproxy.io:33335
+# (Bright Data > Proxies & Scraping Infrastructure > your zone > Access details). Special characters in the password are fine. For residential and mobile
+# zones the lab adds "-country-de" and a new "-session-..." for every session itself (a new exit address each time). The first time you use a residential
+# zone on a site Bright Data restricts, it may ask for identity verification (brightdata.com/cp/kyc); the lab then says so.
+# Clients: "requests" (plain Python), "chrome-tls" (curl_cffi, which speaks TLS and HTTP/2 like Chrome), and with "browser" on, a real headless Chromium
+# through the same proxy (slower, and it downloads more; pictures are not loaded).
+#
+# It saves nothing and changes no data. Cost: a few MB per route (about 0.01 to 0.05 USD per route), capped by max_mb. Proxy secrets are never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      keyword:
+        description: "Keyword to search on Otto (blank = the first Otto keyword of your sheet)"
+        required: false
+        default: ""
+      sessions:
+        description: "New sessions per route and client (1-10; a residential or mobile route gets a new exit address each time)"
+        required: false
+        default: "3"
+      browser:
+        description: "Also test with a real headless Chromium (slower; adds a few MB per session)"
+        required: false
+        type: boolean
+        default: false
+      skip_direct:
+        description: "Leave out the control run from the GitHub runner's own address"
+        required: false
+        type: boolean
+        default: false
+      max_mb:
+        description: "Stop a route after this many MB of downloads (1-100)"
+        required: false
+        default: "8"
+
+permissions:
+  contents: read
+
+# It uses its own proxies, not the Web Unlocker zone, but it must not run at the same time as an Otto run on the shared lock.
+concurrency:
+  group: otto-track
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TRACKING_SHEET_CSV_URL: ${{ secrets.TRACKING_SHEET_CSV_URL }}
+      BRIGHTDATA_PROXY_RESIDENTIAL: ${{ secrets.BRIGHTDATA_PROXY_RESIDENTIAL }}
+      BRIGHTDATA_PROXY_ISP: ${{ secrets.BRIGHTDATA_PROXY_ISP }}
+      BRIGHTDATA_PROXY_DATACENTER: ${{ secrets.BRIGHTDATA_PROXY_DATACENTER }}
+      BRIGHTDATA_PROXY_MOBILE: ${{ secrets.BRIGHTDATA_PROXY_MOBILE }}
+      LAB_PROXY_CUSTOM: ${{ secrets.LAB_PROXY_CUSTOM }}
+      LAB_KEYWORD: ${{ inputs.keyword }}
+      LAB_SESSIONS: ${{ inputs.sessions || '3' }}
+      LAB_BROWSER: ${{ inputs.browser && '1' || '' }}
+      LAB_SKIP_DIRECT: ${{ inputs.skip_direct && '1' || '' }}
+      LAB_MAX_MB: ${{ inputs.max_mb || '8' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install requests curl_cffi
+          if [ "$LAB_BROWSER" = "1" ]; then
+            pip install playwright
+            playwright install --with-deps chromium
+          fi
+
+      - name: Otto lab
+        run: python scripts/otto_lab.py
