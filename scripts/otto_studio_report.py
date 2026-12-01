@@ -11,6 +11,7 @@ product_id field or from the end of the product address (the same rule the track
 one), and reports sponsored cards and any "error" text the scraper returned. Nothing is saved or committed.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -30,7 +31,9 @@ def search_address(keyword: str) -> str:
 
 def first_otto_keyword() -> str:
     try:
-        for project in config_loader.load_projects():
+        with contextlib.redirect_stdout(sys.stderr):          # the sheet loader prints progress lines: they must never end up in the keyword
+            projects = config_loader.load_projects()
+        for project in projects:
             for item in project.get("items", []):
                 if item.get("marketplace") == "otto" and item.get("keywords"):
                     return item["keywords"][0]
@@ -91,7 +94,8 @@ def read_run(data):
 def our_otto_items(keyword: str):
     out = []
     try:
-        projects = config_loader.load_projects()
+        with contextlib.redirect_stdout(sys.stderr):
+            projects = config_loader.load_projects()
     except Exception:
         return out
     for project in projects:
