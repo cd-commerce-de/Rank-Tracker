@@ -46,7 +46,7 @@ code { background: var(--color-white); border: 1px solid var(--neutral-200); pad
 
 /* ---------- Top bar ---------- */
 .topbar {
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
   padding: 14px 28px;
   background: var(--color-white);
   border-bottom: 1px solid var(--neutral-200);
@@ -501,3 +501,50 @@ body.modal-open { overflow: hidden; }
 .pj-token-row input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 9px 12px; border: 1px solid var(--neutral-200); border-radius: 10px; }
 .pj-token-row input:focus { outline: 2px solid var(--color-accent-muted); border-color: var(--color-accent); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* ---------- Instructions page, Instructions link and Help button ---------- */
+.topbar-link { display: inline-flex; align-items: center; gap: 6px; color: var(--neutral-500); font-weight: 600; font-size: 13px; text-decoration: none; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+.topbar-link:hover { background: var(--neutral-100); color: var(--color-primary); text-decoration: none; }
+.topbar-link.active { background: var(--neutral-100); color: var(--color-primary); }
+.topbar-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 14px; flex: 1 1 0; min-width: 0; }   /* the items on the right wrap among themselves, right-aligned, instead of pushing one button to the left */
+.topbar-right .lang-toggle { margin-right: 0; }
+a.btn.help-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; line-height: 1.2; padding: 9px 14px; }   /* a.btn is display:inline-block, so this needs the same weight */
+.help-btn svg, .topbar-link svg { display: block; flex: none; }
+a.btn.help-btn:hover { text-decoration: none; }
+@media (max-width: 760px) { .topbar-link span, .topbar .help-btn span { display: none; } .topbar-link, .topbar .help-btn { padding: 7px 9px; } }
+@media (max-width: 640px) { .topbar-right { flex: 1 1 100%; justify-content: flex-start; } a.btn.help-btn { padding: 8px 10px; } }   /* on a phone the right-hand items get a row of their own */
+.legend-help { font-weight: 600; white-space: nowrap; }
+
+.guide-page { max-width: 1180px; margin: 0 auto; }
+.guide-head { margin-bottom: 18px; }
+.guide-sub { color: var(--neutral-500); margin: 6px 0 14px; max-width: 720px; }
+.guide-head-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.guide-search { flex: 1 1 260px; max-width: 440px; margin-bottom: 0; }
+.guide-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.guide-toc { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; background: var(--color-white); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); padding: 12px; }
+.guide-toc b { font-family: var(--font-heading); font-size: 12px; color: var(--neutral-500); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
+.guide-toc a { padding: 6px 8px; border-radius: 6px; color: var(--color-primary); font-weight: 500; text-decoration: none; }
+.guide-toc a:hover { background: var(--neutral-100); }
+.guide-sec { background: var(--color-white); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 18px; scroll-margin-top: 16px; box-shadow: var(--shadow-sm); }
+.guide-sec[hidden], details.faq[hidden] { display: none; }
+.guide-sec h3 { font-family: var(--font-heading); font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+.guide-lead { color: var(--neutral-700); margin: 0 0 14px; }
+details.faq { border-top: 1px solid var(--neutral-200); }
+details.faq summary { cursor: pointer; padding: 12px 4px; font-weight: 600; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+details.faq summary::-webkit-details-marker { display: none; }
+details.faq summary::before { content: "\25B8"; color: var(--color-accent-dark); display: inline-block; transition: transform .15s; }
+details.faq[open] summary::before { transform: rotate(90deg); }
+details.faq summary:hover { color: var(--color-accent-dark); }
+.faq-body { padding: 0 4px 14px 22px; color: var(--neutral-700); }
+.faq-body p { margin: 8px 0; }
+.faq-body ol, .faq-body ul { margin: 8px 0 8px 18px; padding: 0; }
+.faq-body li { margin: 5px 0; }
+.guide-table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+.guide-table th, .guide-table td { border: 1px solid var(--neutral-200); padding: 7px 10px; text-align: left; vertical-align: top; }
+.guide-table th { background: var(--neutral-50); font-weight: 600; }
+.guide-page .chip { display: inline-block; padding: 1px 8px; border-radius: var(--radius-sm); font-weight: 600; font-size: 12px; margin: 0 4px 0 0; }
+.guide-legend { display: inline-block; margin-top: 4px; }
+.guide-dot, .guide-dash { margin: 0 8px; font-size: 16px; }
+.faq-body .btn, .guide-lead .btn { margin: 4px 0; }
+@media (max-width: 900px) { .guide-layout { grid-template-columns: 1fr; } .guide-toc { position: static; flex-direction: row; flex-wrap: wrap; } .guide-toc b { width: 100%; } }

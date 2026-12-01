@@ -13,7 +13,7 @@ let ALL_ROWS = [];
 let IS_DEMO = false;
 let PROJECTS = {};   // project_id -> { project_id, project_name, items: { item_key: {...} }, rows: [] }
 let SETTINGS = {};   // docs/settings.json
-const APP_VERSION = "2026-11-27.1";   // must equal the scripts' VERSION (config_loader.py); shown in the footer
+const APP_VERSION = "2026-12-01.1";   // must equal the scripts' VERSION (config_loader.py); shown in the footer
 let CONFIG = null;   // docs/data/config.json: the products + keywords that are in the sheet TODAY (with SKU and name)
 let state = { projectId: null, marketplace: null, itemKey: null, range: "daily", days: 30, basis: "all", q: "", filter: "all", sort: { key: "now", dir: 1 }, helpOpen: false, view: "ranks", compKw: null, compDate: null, compDays: 30 };
 let LAST_GRID = null; // what the grid currently shows, used by CSV export
@@ -26,7 +26,7 @@ const I18N = {
     demoBanner: "Showing demo data — no real tracker data yet. Once the daily workflow has run, your real ranks replace this automatically.",
     nothingTracked: "Nothing is being tracked yet.",
     helpTitle: "Add or change what's tracked",
-    helpTabs: "Your sheet has two tabs. <b>Keywords:</b> <code>project</code>, <code>keyword</code>. <b>Products:</b> <code>project</code>, <code>marketplace</code> (ebay / otto / kaufland / temu), <code>country</code>, <code>product_id</code> (the ID from your own listing's URL), and optionally <code>name</code> and <code>source</code> (eBay only: <code>web</code> reads the real ebay.de page instead of eBay's search API).",
+    helpTabs: "Your sheet has two tabs and an optional third. <b>Keywords:</b> <code>project</code>, <code>keyword</code> and optionally <code>marketplace</code> (empty = every marketplace of the project, or e.g. <code>temu, kaufland</code>). <b>Products:</b> <code>project</code>, <code>marketplace</code> (ebay / otto / kaufland / temu), <code>country</code>, <code>product_id</code> (the ID from your own listing's URL), and optionally <code>name</code> and <code>source</code> (eBay only: <code>web</code> reads the real ebay.de page instead of eBay's search API). <b>Projects</b> (optional): <code>project</code>, <code>image</code>, <code>tags</code>, <code>note</code>.",
     helpEvery: "Every product in a project is checked against every keyword of that project, so each keyword is written once and each product is written once. A project can have several product IDs, on one marketplace or several.",
     helpLinked: '<a href="{url}" target="_blank" rel="noopener"><b>Open the tracking sheet</b></a> and add your rows there. They\'re picked up on the next hourly check.',
     helpNoSheet: "No Google Sheet is linked yet. Until you link one, copy the examples in <code>config/examples</code> to <code>config/keywords.csv</code> and <code>config/products.csv</code> in your GitHub repo and edit them (see the README for linking a Google Sheet, which is easier to edit).",
@@ -35,6 +35,13 @@ const I18N = {
     addProducts: "+ Add products &amp; keywords",
     addKeyword: "+ Add keyword",
     lastChecked: "Last checked:",
+    navGuide: "Instructions", navHelp: "Help", navHelpTitle: "Open the help form in a new tab",
+    guideTitle: "Instructions", guideSub: "How to add projects, products and keywords, how to read the table, and when the tracker syncs.",
+    guideSearchPh: "Search the instructions…", guideContents: "Contents", guideExpand: "Expand all", guideCollapse: "Collapse all",
+    guideNoMatch: "Nothing matches your search. Try another word, or use the Help button.",
+    guideLoadFail: "The instructions could not be loaded (the file docs/guide.js is missing).",
+    guideActionsLink: "your repository's Actions page on GitHub", guideActionsNoRepo: "the Actions tab of your GitHub repository", guideHelpBtn: "Open the help form",
+    legendHelp: "What do these mean?", helpMore: "Step-by-step instructions and FAQs: <a href=\"#/instructions\">Instructions</a>.",
     versionNote: "Dashboard files version",
     languageLabel: "Language",
     marketplace: "Marketplace",
@@ -182,7 +189,7 @@ const I18N = {
     demoBanner: "Es werden Demodaten angezeigt – noch keine echten Tracker-Daten. Sobald der tägliche Workflow gelaufen ist, ersetzen die echten Rankings sie automatisch.",
     nothingTracked: "Es wird noch nichts getrackt.",
     helpTitle: "Getrackte Inhalte hinzufügen oder ändern",
-    helpTabs: "Ihre Tabelle hat zwei Tabs. <b>Keywords:</b> <code>project</code>, <code>keyword</code>. <b>Products:</b> <code>project</code>, <code>marketplace</code> (ebay / otto / kaufland / temu), <code>country</code>, <code>product_id</code> (die ID aus der URL Ihres eigenen Angebots) und optional <code>name</code> und <code>source</code> (nur eBay: <code>web</code> liest die echte ebay.de-Seite statt der eBay-Such-API).",
+    helpTabs: "Ihre Tabelle hat zwei Tabs und optional einen dritten. <b>Keywords:</b> <code>project</code>, <code>keyword</code> und optional <code>marketplace</code> (leer = jeder Marktplatz des Projekts, oder z. B. <code>temu, kaufland</code>). <b>Products:</b> <code>project</code>, <code>marketplace</code> (ebay / otto / kaufland / temu), <code>country</code>, <code>product_id</code> (die ID aus der URL Ihres eigenen Angebots) und optional <code>name</code> und <code>source</code> (nur eBay: <code>web</code> liest die echte ebay.de-Seite statt der eBay-Such-API). <b>Projects</b> (optional): <code>project</code>, <code>image</code>, <code>tags</code>, <code>note</code>.",
     helpEvery: "Jedes Produkt eines Projekts wird mit jedem Keyword dieses Projekts geprüft; deshalb wird jedes Keyword und jedes Produkt nur einmal eingetragen. Ein Projekt kann mehrere Produkt-IDs haben, auf einem oder mehreren Marktplätzen.",
     helpLinked: '<a href="{url}" target="_blank" rel="noopener"><b>Tracking-Tabelle öffnen</b></a> und dort die Zeilen ergänzen. Sie werden beim nächsten stündlichen Check übernommen.',
     helpNoSheet: "Es ist noch keine Google-Tabelle verknüpft. Kopieren Sie bis dahin die Beispiele aus <code>config/examples</code> nach <code>config/keywords.csv</code> und <code>config/products.csv</code> in Ihrem GitHub-Repository und bearbeiten Sie sie (zum Verknüpfen einer Google-Tabelle, die sich leichter bearbeiten lässt, siehe README).",
@@ -191,6 +198,13 @@ const I18N = {
     addProducts: "+ Produkte &amp; Keywords hinzufügen",
     addKeyword: "+ Keyword hinzufügen",
     lastChecked: "Zuletzt geprüft:",
+    navGuide: "Anleitung", navHelp: "Hilfe", navHelpTitle: "Öffnet das Hilfeformular in einem neuen Tab",
+    guideTitle: "Anleitung", guideSub: "So fügen Sie Projekte, Produkte und Keywords hinzu, lesen die Tabelle und wissen, wann der Tracker aktualisiert.",
+    guideSearchPh: "Anleitung durchsuchen…", guideContents: "Inhalt", guideExpand: "Alle öffnen", guideCollapse: "Alle schließen",
+    guideNoMatch: "Keine Treffer. Versuchen Sie ein anderes Wort oder nutzen Sie die Schaltfläche „Hilfe“.",
+    guideLoadFail: "Die Anleitung konnte nicht geladen werden (die Datei docs/guide.js fehlt).",
+    guideActionsLink: "die Actions-Seite Ihres GitHub-Repositorys", guideActionsNoRepo: "den Tab „Actions“ Ihres GitHub-Repositorys", guideHelpBtn: "Hilfeformular öffnen",
+    legendHelp: "Was bedeutet das?", helpMore: "Schritt-für-Schritt-Anleitung und häufige Fragen: <a href=\"#/instructions\">Anleitung</a>.",
     versionNote: "Dashboard-Dateien Version",
     languageLabel: "Sprache",
     marketplace: "Marktplatz",
@@ -669,7 +683,7 @@ try { PJ.opened = JSON.parse(lsGet("rt_opened", "{}")) || {}; } catch (e) { PJ.o
 { const r0 = lsGet("rt_range", ""), d0 = lsGet("rt_days", "");
   if (["daily", "weekly", "monthly"].includes(r0)) state.range = r0;
   if (d0 === "all") state.days = "all"; else if ([14, 30, 60, 90].includes(Number(d0))) state.days = Number(d0); }
-Object.assign(state, { page: "projects", pq: "", pview: lsGet("rt_pview", "grid") === "list" ? "list" : "grid", psort: lsGet("rt_psort", "opened"), pfmp: [], pftag: [] });
+Object.assign(state, { page: "projects", guideSection: "", pq: "", pview: lsGet("rt_pview", "grid") === "list" ? "list" : "grid", psort: lsGet("rt_psort", "opened"), pfmp: [], pftag: [] });
 
 const plural = (n, one, many) => t(n === 1 ? one : many, { n });
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "project";
@@ -699,6 +713,8 @@ function restoreView(id) {
 }
 function applyRoute() {
   const raw = (location.hash || "").replace(/^#\/?/, "");
+  const g = raw.match(/^instructions(?:\/([\w-]+))?/);          // #/instructions (the Instructions page) or #/instructions/<section> (opens at that section)
+  if (g) { state.page = "instructions"; state.guideSection = g[1] || ""; return; }
   const m = raw.match(/^project\/([^/?#]+)/);
   let id = ""; if (m) { try { id = decodeURIComponent(m[1]); } catch (e) { id = m[1]; } }
   if (id && PROJECTS[id]) {
@@ -845,7 +861,7 @@ function renderProjectsPage(demoBanner) {
     .map(([v, k]) => `<option value="${v}" ${state.psort === v ? "selected" : ""}>${esc(t(k))}</option>`).join("");
   app.innerHTML = `
     ${demoBanner}
-    <div class="topbar"><img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" /><h1>Rank Tracker</h1><div class="spacer"></div>${langToggleHTML()}${last ? `<span class="updated">${esc(t("lastChecked"))} ${esc(new Date(last).toLocaleString(LOCALE()))}</span>` : ""}</div>
+    <div class="topbar"><img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" /><h1>Rank Tracker</h1><div class="topbar-right">${navLinksHTML()}${langToggleHTML()}${last ? `<span class="updated">${esc(t("lastChecked"))} ${esc(new Date(last).toLocaleString(LOCALE()))}</span>` : ""}</div></div>
     <div class="content pj-page">
       <div class="pj-head"><h2 class="pj-title">${esc(t("pjTitle"))}</h2>
         <div class="pj-counters"><span><b>${list.length}</b> ${esc(t("pjCntProjects"))}</span><span><b>${list.reduce((a, e) => a + e.products, 0)}</b> ${esc(t("pjCntProducts"))}</span><span><b>${uniq(list.flatMap((e) => e.keywordList)).length}</b> ${esc(t("pjCntKeywords"))}</span></div></div>
@@ -1419,6 +1435,7 @@ function helpPanelHTML() {
       <p>${t("helpEvery")}</p>
       ${link}
       <p>${t("helpNew")}</p>
+      <p>${t("helpMore")}</p>
     </div>`;
 }
 
@@ -1502,9 +1519,85 @@ function bindCombo(entries, selectedKey) {
   toggle.addEventListener("mousedown", (e) => { e.preventDefault(); if (open) close(); else { input.focus(); show(""); } });
 }
 
+// ---------- Instructions page and Help button ----------
+// The text of the Instructions page lives in docs/guide.js (English and German); this code only draws it.
+const HELP_FORM_URL = "https://forms.clickup.com/24555311/f/qdbtf-53895/WBYZ0YXHTKPY7I79DC";   // the Help button opens this form (settings.json "help_url" can replace it)
+function helpUrl() { const u = String((SETTINGS && SETTINGS.help_url) || "").trim(); return /^https:\/\/[^\s"'<>]+$/.test(u) ? u : HELP_FORM_URL; }
+const ICON_BOOK = `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 4.6C3 3.7 3.7 3 4.6 3H9.2v13H4.6C3.7 16 3 15.3 3 14.4zM17 4.6c0-.9-.7-1.6-1.6-1.6h-4.6v13h4.6c.9 0 1.6-.7 1.6-1.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const ICON_HELP = `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.9 8a2.2 2.2 0 1 1 3.4 1.9c-.8.5-1.3.9-1.3 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="14.2" r=".9" fill="currentColor"/></svg>`;
+function navLinksHTML() {
+  const on = state.page === "instructions";
+  return `<a class="topbar-link ${on ? "active" : ""}" id="navGuide" href="#/instructions" aria-label="${esc(t("navGuide"))}"${on ? ' aria-current="page"' : ""}>${ICON_BOOK}<span>${esc(t("navGuide"))}</span></a>`
+    + `<a class="btn help-btn" id="navHelp" href="${esc(helpUrl())}" target="_blank" rel="noopener" aria-label="${esc(t("navHelp"))}" title="${esc(t("navHelpTitle"))}">${ICON_HELP}<span>${esc(t("navHelp"))}</span></a>`;
+}
+function guideLegendHTML() {
+  const chips = [2, 7, 25, 70, 200].map((r, i) => { const h = heat(r); return `<span class="chip" style="background:${h.bg};color:${h.fg}">${["1–3", "4–10", "11–50", "51–100", "&gt;100"][i]}</span>`; }).join("");
+  return `<span class="guide-legend">${chips}<span class="chip r-nf">&gt;N</span><span class="chip r-blocked">?</span><b class="guide-dot">·</b><b class="guide-dash">–</b></span>`;
+}
+function guideFill(html) {     // the placeholders of guide.js: {{SHEET}} {{ACTIONS}} {{HELP}} {{LEGEND}}
+  const repo = ghTarget().repo;
+  const actions = repo ? `<a href="https://github.com/${esc(repo)}/actions" target="_blank" rel="noopener">${esc(t("guideActionsLink"))}</a>` : esc(t("guideActionsNoRepo"));
+  const sheet = SETTINGS.sheet_url ? `<a class="btn" href="${esc(SETTINGS.sheet_url)}" target="_blank" rel="noopener">${esc(t("pjOpenSheet"))}</a>` : "";
+  const help = `<a class="btn primary help-btn" href="${esc(helpUrl())}" target="_blank" rel="noopener">${ICON_HELP}<span>${esc(t("guideHelpBtn"))}</span></a>`;
+  return String(html).split("{{SHEET}}").join(sheet).split("{{ACTIONS}}").join(actions).split("{{HELP}}").join(help).split("{{LEGEND}}").join(guideLegendHTML());
+}
+function scrollToGuide(id) {
+  const sec = document.getElementById("guide-" + id);
+  if (!sec) return;
+  const first = sec.querySelector("details.faq"); if (first && !first.hidden) first.open = true;   // arriving at a section opens its first question
+  if (sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderInstructionsPage() {
+  const app = document.getElementById("app");
+  const G = window.RT_GUIDE && (window.RT_GUIDE[LANG] || window.RT_GUIDE.en);
+  const top = `<div class="topbar"><a class="topbar-back" href="#/projects" title="${esc(t("pjBack"))}" aria-label="${esc(t("pjBack"))}">← ${esc(t("pjBack"))}</a>
+      <img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" /><h1>Rank Tracker</h1><div class="topbar-right">${navLinksHTML()}${langToggleHTML()}</div></div>`;
+  if (!G || !G.length) { app.innerHTML = `${top}<div class="content"><div class="empty-state">${esc(t("guideLoadFail"))}</div></div>`; bindLangToggle(); return; }
+  const toc = G.map((sec) => `<a href="#/instructions/${esc(sec.id)}" data-guide-link="${esc(sec.id)}">${esc(sec.title)}</a>`).join("");
+  const body = G.map((sec) => `<section class="guide-sec" id="guide-${esc(sec.id)}" data-sec="${esc(sec.id)}"><h3>${esc(sec.title)}</h3><p class="guide-lead">${guideFill(sec.lead)}</p>`
+    + sec.faqs.map((f) => `<details class="faq" id="guide-${esc(sec.id)}-${esc(f.id)}"><summary>${esc(f.q)}</summary><div class="faq-body">${guideFill(f.a)}</div></details>`).join("") + `</section>`).join("");
+  app.innerHTML = `${top}
+    <div class="content guide-page">
+      <div class="guide-head"><h2 class="pj-title">${esc(t("guideTitle"))}</h2><p class="guide-sub">${esc(t("guideSub"))}</p>
+        <div class="guide-head-actions">
+          <div class="pj-search guide-search"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input type="search" id="guideSearch" placeholder="${esc(t("guideSearchPh"))}" autocomplete="off" spellcheck="false" aria-label="${esc(t("guideSearchPh"))}" /></div>
+          <button type="button" class="btn" id="guideOpenAll">${esc(t("guideExpand"))}</button><button type="button" class="btn" id="guideCloseAll">${esc(t("guideCollapse"))}</button>
+        </div></div>
+      <div class="guide-layout"><nav class="guide-toc" aria-label="${esc(t("guideContents"))}"><b>${esc(t("guideContents"))}</b>${toc}</nav>
+        <div class="guide-body" id="guideBody">${body}<div class="empty-state" id="guideNone" hidden>${esc(t("guideNoMatch"))}</div></div></div>
+      <div class="version-note">${esc(t("versionNote"))} ${APP_VERSION}</div>
+    </div>`;
+  bindLangToggle();
+  const faqs = [...document.querySelectorAll("#guideBody details.faq")], input = document.getElementById("guideSearch"), none = document.getElementById("guideNone");
+  const go = (id) => { if (input) { input.value = ""; applyGuideSearch(); } state.guideSection = id; try { history.replaceState(null, "", "#/instructions/" + id); } catch (e) { /* no address bar: the page still scrolls */ } scrollToGuide(id); };
+  document.querySelectorAll("[data-guide-link]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go(a.dataset.guideLink); }));
+  function applyGuideSearch() {
+    const q = foldText((input && input.value || "").trim());
+    let shown = 0;
+    document.querySelectorAll("#guideBody .guide-sec").forEach((sec) => {
+      const secHit = !q || foldText(sec.querySelector("h3").textContent + " " + sec.querySelector(".guide-lead").textContent).includes(q);
+      let secShown = 0;
+      sec.querySelectorAll("details.faq").forEach((d) => {
+        const hit = !q || secHit || foldText(d.textContent).includes(q);
+        d.hidden = !hit; if (hit) secShown++;
+        if (q) d.open = hit; else d.open = false;
+      });
+      sec.hidden = secShown === 0; shown += secShown;
+    });
+    if (none) none.hidden = shown !== 0;
+  }
+  if (input) input.addEventListener("input", applyGuideSearch);
+  const setAll = (open) => faqs.forEach((d) => { if (!d.hidden) d.open = open; });
+  document.getElementById("guideOpenAll").addEventListener("click", () => setAll(true));
+  document.getElementById("guideCloseAll").addEventListener("click", () => setAll(false));
+  if (state.guideSection) scrollToGuide(state.guideSection); else window.scrollTo(0, 0);
+}
+
 function renderPage() {
   if (state.view === "competitors" && !COMP.available) state.view = "ranks";
   const app = document.getElementById("app");
+  if (state.page === "instructions") { renderInstructionsPage(); return; }     // works even before anything is tracked
   const projects = Object.values(PROJECTS);
 
   const demoBanner = IS_DEMO
@@ -1515,7 +1608,7 @@ function renderPage() {
   if (!projects.length && !sheetProjects) {
     app.innerHTML = `
       ${demoBanner}
-      <div class="topbar"><img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" /><h1>Rank Tracker</h1><div class="spacer"></div>${langToggleHTML()}</div>
+      <div class="topbar"><img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" /><h1>Rank Tracker</h1><div class="topbar-right">${navLinksHTML()}${langToggleHTML()}</div></div>
       ${helpPanelHTML()}
       <div class="content"><div class="empty-state">${esc(t("nothingTracked"))}</div></div>`;
     bindLangToggle();
@@ -1567,10 +1660,11 @@ function renderPage() {
       <img class="brand-icon" src="logo-icon.svg" alt="CD Commerce" />
       <h1>Rank Tracker</h1>
       <select class="project-select" id="projectSelect">${projectOptions}</select>
-      <div class="spacer"></div>
-      ${langToggleHTML()}
-      <span class="updated">${esc(t("lastChecked"))} ${esc(new Date(lastChecked).toLocaleString(LOCALE()))}</span>
-      ${addButtonHTML("helpBtn", t("addProducts"), "primary")}
+      <div class="topbar-right">
+        ${navLinksHTML()}${langToggleHTML()}
+        <span class="updated">${esc(t("lastChecked"))} ${esc(new Date(lastChecked).toLocaleString(LOCALE()))}</span>
+        ${addButtonHTML("helpBtn", t("addProducts"), "primary")}
+      </div>
     </div>
     ${state.helpOpen ? helpPanelHTML() : ""}
     <div class="content">
@@ -2432,7 +2526,7 @@ function renderTable() {
 function legendHTML() {
   const chips = [2, 7, 25, 70, 200].map((r, i) => { const h = heat(r); return `<span class="chip" style="background:${h.bg};color:${h.fg}">${["1–3", "4–10", "11–50", "51–100", ">100"][i]}</span>`; }).join("");
   return `${esc(t("legendMain"))} ${chips}
-    <span class="chip r-nf">${t("legendNf")}</span><span class="chip r-blocked">?</span> ${esc(t("legendBlocked"))} &nbsp;·&nbsp; <b>·</b> ${esc(t("legendNotChecked"))}`;
+    <span class="chip r-nf">${t("legendNf")}</span><span class="chip r-blocked">?</span> ${esc(t("legendBlocked"))} &nbsp;·&nbsp; <b>·</b> ${esc(t("legendNotChecked"))} &nbsp;·&nbsp; <a class="legend-help" href="#/instructions/symbols">${esc(t("legendHelp"))}</a>`;
 }
 
 // ---------- CSV export ----------
