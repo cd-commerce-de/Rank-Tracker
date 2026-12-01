@@ -73,8 +73,8 @@ jobs:
       - name: Work out the keyword and the search address
         id: target
         run: |
-          KW="$(python scripts/otto_studio_report.py keyword "$KEYWORD_INPUT")"
-          URL="$(python scripts/otto_studio_report.py url "$KEYWORD_INPUT")"
+          KW="$(python scripts/otto_studio_report.py keyword "$KEYWORD_INPUT" | tail -n 1)"
+          URL="$(python scripts/otto_studio_report.py url "$KEYWORD_INPUT" | tail -n 1)"
           echo "Keyword: $KW"
           echo "Address: $URL"
           { echo "kw=$KW"; echo "url=$URL"; } >> "$GITHUB_OUTPUT"
