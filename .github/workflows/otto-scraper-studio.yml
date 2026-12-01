@@ -38,14 +38,22 @@ jobs:
       BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
       KEYWORD_INPUT: ${{ inputs.keyword }}
       COLLECTOR_INPUT: ${{ inputs.collector_id }}
-      DESCRIPTION: >-
-        This is an Otto (otto.de) search results page. Do not paginate: read only this one page.
-        Return one item per product card, in the exact order the cards appear on the page from top to bottom, including cards marked "Anzeige" or "Gesponsert".
-        For each card capture: position (1 for the first card, counting every card), product_id (the code at the end of the product link, for example
-        S01J20B5IBJ in https://www.otto.de/p/example-name-S01J20B5IBJ/), product_url (absolute address), title, price (number, in EUR),
-        and is_sponsored (true if the card is marked as an ad, otherwise false).
-        If the page shows no product cards because of an error, a bot-protection page or the message "Hoppla", return a single item whose field error
-        holds the page title or the visible message.
+      # Bright Data rejected the first, long description ("Invalid description", status 400). The build step tries these three in turn, from a short
+      # plain one to a bare minimum to a bulleted list, and stops at the first one Bright Data accepts.
+      DESC_A: >-
+        Extract the list of product cards from this search results page. For each card capture: position (1 for the first card, counting every card),
+        product_id (the code at the end of the product link), product_url (absolute), title, price, is_sponsored (true if the card is marked as an ad,
+        otherwise false). Read only this page, do not paginate. If the page shows an error instead of products, return one item with the field error.
+      DESC_B: >-
+        Extract product cards from this search results page: position, product_id (code at the end of the product URL), product_url, title, price, is_sponsored.
+      DESC_C: |-
+        Extract the list of product cards from this search results page. For each card, capture:
+         - position: 1 for the first card, counting every card
+         - product_id: the code at the end of the product URL
+         - product_url (absolute URL)
+         - title
+         - price
+         - is_sponsored: true if the card is marked as an ad, otherwise false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,37 +97,41 @@ jobs:
           if [ -n "$CID" ]; then
             echo "Using the scraper you gave: $CID"
           else
-            echo "Building a scraper with AI for $URL (usually 5 to 10 minutes)..."
-            set +e
-            bdata scraper create "$URL" "$DESCRIPTION" --name otto-search-ranks --pretty -o studio/create.json --timeout 1500 2>&1 | tee studio/create.log
-            BUILD_STATUS=${PIPESTATUS[0]}
-            set -e
-            CID="$(jq -r '.collector_id // .id // empty' studio/create.json 2>/dev/null || true)"
-            [ -n "$CID" ] || CID="$(grep -oE 'c_[a-z0-9]{10,}' studio/create.log | head -1 || true)"
-            if [ "$BUILD_STATUS" != "0" ]; then
+            N=0; TRIED=""
+            for DESC in "$DESC_A" "$DESC_B" "$DESC_C"; do
+              N=$((N+1))
+              echo "Attempt $N: building a scraper with AI for $URL (usually 5 to 10 minutes)..."
+              set +e
+              bdata scraper create "$URL" "$DESC" --name otto-search-ranks --pretty -o "studio/create$N.json" --timeout 1500 2>&1 | tee "studio/create$N.log"
+              STATUS=${PIPESTATUS[0]}
+              set -e
+              CID="$(jq -r '.collector_id // .id // empty' "studio/create$N.json" 2>/dev/null || true)"
+              [ -n "$CID" ] || CID="$(grep -oE 'c_[a-z0-9]{10,}' "studio/create$N.log" | head -1 || true)"
+              TRIED="$TRIED $CID"
+              if [ "$STATUS" = "0" ] && [ -n "$CID" ]; then break; fi
+              # only a rejected description is worth another try with a simpler one; a timeout or any other failure is not
+              if ! grep -q "Invalid description" "studio/create$N.log"; then break; fi
+              CID=""
+            done
+            if [ -z "$CID" ] || [ "$STATUS" != "0" ]; then
               {
                 echo "### Otto via Scraper Studio: the AI did not finish building the scraper"
-                echo "This says nothing about Otto: the scraper was never run. Half-built scraper: \`${CID:-none}\` (https://brightdata.com/cp/scrapers/${CID}). Last lines of the build log:"
+                echo "This says nothing about Otto: the scraper was never run. Attempts made: $N. Half-built scrapers left in your account (Bright Data cannot delete them by program, remove them in the web UI):${TRIED:- none}. Last lines of the last build log:"
                 echo '```'
-                tail -n 20 studio/create.log
+                tail -n 15 "studio/create$N.log"
                 echo '```'
-                echo "Open the scraper in Bright Data to finish it, or run this workflow again with collector_id empty."
+                echo "If every attempt says Invalid description, build the scraper in the Bright Data web page instead (https://brightdata.com/cp/scrapers) and paste its id into collector_id."
               } >> "$GITHUB_STEP_SUMMARY"
-              echo "::error::The AI did not finish building the scraper (exit status $BUILD_STATUS). See the summary."
+              echo "::error::The AI did not finish building the scraper after $N attempt(s). See the summary."
               exit 1
             fi
-          fi
-          if [ -z "$CID" ]; then
-            echo "::error::No scraper id was produced. See the log above."
-            echo "### Otto via Scraper Studio: no scraper was built" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
           fi
           echo "collector_id=$CID" >> "$GITHUB_OUTPUT"
           {
             echo "### Otto via Scraper Studio"
             echo "Scraper id: \`$CID\` (open it: https://brightdata.com/cp/scrapers/$CID). Paste it into collector_id next time so no new scraper is built."
           } >> "$GITHUB_STEP_SUMMARY"
-          
+
       - name: Run the scraper on Otto's search page
         env:
           URL: ${{ steps.target.outputs.url }}
@@ -138,7 +150,12 @@ jobs:
             python scripts/otto_studio_report.py report studio/run.json "$KW"
           else
             echo "The run produced no output file. See the log above (also saved as an artifact)."
-            echo "NO RESULTS: the run produced no output. Otto's bot protection probably stopped it, as it did the Web Unlocker. Failed deliveries are not charged." >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "NO OUTPUT FILE from the run. The cause is in the log below (not assumed). Failed deliveries are not charged."
+              echo '```'
+              tail -n 25 studio/run.log 2>/dev/null || echo "(no run log)"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save the raw output (7 days)
