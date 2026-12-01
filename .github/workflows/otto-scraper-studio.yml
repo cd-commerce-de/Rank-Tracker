@@ -92,13 +92,25 @@ jobs:
             echo "Building a scraper with AI for $URL (usually 5 to 10 minutes)..."
             set +e
             bdata scraper create "$URL" "$DESCRIPTION" --name otto-search-ranks --pretty -o studio/create.json --timeout 1500 2>&1 | tee studio/create.log
+            BUILD_STATUS=${PIPESTATUS[0]}
             set -e
-            # the id is in the saved output when the build worked, and in the log in every case (also when the build failed half way)
             CID="$(jq -r '.collector_id // .id // empty' studio/create.json 2>/dev/null || true)"
             [ -n "$CID" ] || CID="$(grep -oE 'c_[a-z0-9]{10,}' studio/create.log | head -1 || true)"
+            if [ "$BUILD_STATUS" != "0" ]; then
+              {
+                echo "### Otto via Scraper Studio: the AI did not finish building the scraper"
+                echo "This says nothing about Otto: the scraper was never run. Half-built scraper: \`${CID:-none}\` (https://brightdata.com/cp/scrapers/${CID}). Last lines of the build log:"
+                echo '```'
+                tail -n 20 studio/create.log
+                echo '```'
+                echo "Open the scraper in Bright Data to finish it, or run this workflow again with collector_id empty."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::The AI did not finish building the scraper (exit status $BUILD_STATUS). See the summary."
+              exit 1
+            fi
           fi
           if [ -z "$CID" ]; then
-            echo "::error::No scraper id was produced. See the log above: the AI could not build a scraper for this page, which is itself the answer if Otto's bot protection stopped it."
+            echo "::error::No scraper id was produced. See the log above."
             echo "### Otto via Scraper Studio: no scraper was built" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -107,7 +119,7 @@ jobs:
             echo "### Otto via Scraper Studio"
             echo "Scraper id: \`$CID\` (open it: https://brightdata.com/cp/scrapers/$CID). Paste it into collector_id next time so no new scraper is built."
           } >> "$GITHUB_STEP_SUMMARY"
-
+          
       - name: Run the scraper on Otto's search page
         env:
           URL: ${{ steps.target.outputs.url }}
