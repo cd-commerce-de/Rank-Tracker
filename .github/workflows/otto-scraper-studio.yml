@@ -1,0 +1,139 @@
+name: Otto via Scraper Studio
+
+# A test, run by hand. Bright Data's "Otto Scraper" is its Scraper Studio: an AI builds a scraper for a page from a plain description, and the scraper runs
+# on Bright Data's own infrastructure (its proxies, unblocking and browsers). The billing is different from the Web Unlocker: you pay only for pages
+# that are DELIVERED (1.50 USD per 1,000 page loads on pay-as-you-go), failed ones are not charged, and every account has 5,000 free page loads a month
+# without a card. This test builds a scraper for Otto's search page (the first time) and runs it once, then tells you whether the result is a real list
+# of products in page order and where your Otto products are in it.
+#
+# First run: leave "collector_id" empty. The AI builds the scraper (usually 5-10 minutes) and the run page shows its id (it looks like c_abc123...).
+# Next runs: paste that id into "collector_id" so no new scraper is built. You can open and edit the scraper at https://brightdata.com/cp/scrapers .
+# Needs the secret BRIGHTDATA_API_KEY (you already have it). Logging in with the command-line tool also creates two default zones (cli_unlocker and
+# cli_browser) in your Bright Data account if they do not exist; they cost nothing unless they are used. It saves nothing in the repository.
+on:
+  workflow_dispatch:
+    inputs:
+      keyword:
+        description: "Keyword to search on Otto (blank = the first Otto keyword of your sheet)"
+        required: false
+        default: ""
+      collector_id:
+        description: "Scraper id from an earlier run (blank = build a new scraper with AI)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: otto-scraper-studio
+  cancel-in-progress: false
+
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TRACKING_SHEET_CSV_URL: ${{ secrets.TRACKING_SHEET_CSV_URL }}
+      BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
+      KEYWORD_INPUT: ${{ inputs.keyword }}
+      COLLECTOR_INPUT: ${{ inputs.collector_id }}
+      DESCRIPTION: >-
+        This is an Otto (otto.de) search results page. Do not paginate: read only this one page.
+        Return one item per product card, in the exact order the cards appear on the page from top to bottom, including cards marked "Anzeige" or "Gesponsert".
+        For each card capture: position (1 for the first card, counting every card), product_id (the code at the end of the product link, for example
+        S01J20B5IBJ in https://www.otto.de/p/example-name-S01J20B5IBJ/), product_url (absolute address), title, price (number, in EUR),
+        and is_sponsored (true if the card is marked as an ad, otherwise false).
+        If the page shows no product cards because of an error, a bot-protection page or the message "Hoppla", return a single item whose field error
+        holds the page title or the visible message.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: |
+          pip install requests
+          npm install -g @brightdata/cli
+          bdata --version
+
+      - name: Log in to Bright Data
+        run: |
+          bdata login --api-key "$BRIGHTDATA_API_KEY"
+          bdata zones > /dev/null && echo "Logged in."
+
+      - name: Work out the keyword and the search address
+        id: target
+        run: |
+          KW="$(python scripts/otto_studio_report.py keyword "$KEYWORD_INPUT")"
+          URL="$(python scripts/otto_studio_report.py url "$KEYWORD_INPUT")"
+          echo "Keyword: $KW"
+          echo "Address: $URL"
+          { echo "kw=$KW"; echo "url=$URL"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build the scraper with AI (only without a collector_id)
+        id: build
+        env:
+          URL: ${{ steps.target.outputs.url }}
+        run: |
+          mkdir -p studio
+          CID="$COLLECTOR_INPUT"
+          if [ -n "$CID" ]; then
+            echo "Using the scraper you gave: $CID"
+          else
+            echo "Building a scraper with AI for $URL (usually 5 to 10 minutes)..."
+            set +e
+            bdata scraper create "$URL" "$DESCRIPTION" --name otto-search-ranks --pretty -o studio/create.json --timeout 1500 2>&1 | tee studio/create.log
+            set -e
+            # the id is in the saved output when the build worked, and in the log in every case (also when the build failed half way)
+            CID="$(jq -r '.collector_id // .id // empty' studio/create.json 2>/dev/null || true)"
+            [ -n "$CID" ] || CID="$(grep -oE 'c_[a-z0-9]{10,}' studio/create.log | head -1 || true)"
+          fi
+          if [ -z "$CID" ]; then
+            echo "::error::No scraper id was produced. See the log above: the AI could not build a scraper for this page, which is itself the answer if Otto's bot protection stopped it."
+            echo "### Otto via Scraper Studio: no scraper was built" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "collector_id=$CID" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Otto via Scraper Studio"
+            echo "Scraper id: \`$CID\` (open it: https://brightdata.com/cp/scrapers/$CID). Paste it into collector_id next time so no new scraper is built."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the scraper on Otto's search page
+        env:
+          URL: ${{ steps.target.outputs.url }}
+          CID: ${{ steps.build.outputs.collector_id }}
+        run: |
+          set +e
+          bdata scraper run "$CID" "$URL" --pretty -o studio/run.json --timeout 900 2>&1 | tee studio/run.log
+          echo "the run ended with status ${PIPESTATUS[0]}"
+          exit 0
+
+      - name: What came back
+        env:
+          KW: ${{ steps.target.outputs.kw }}
+        run: |
+          if [ -s studio/run.json ]; then
+            python scripts/otto_studio_report.py report studio/run.json "$KW"
+          else
+            echo "The run produced no output file. See the log above (also saved as an artifact)."
+            echo "NO RESULTS: the run produced no output. Otto's bot protection probably stopped it, as it did the Web Unlocker. Failed deliveries are not charged." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Save the raw output (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: otto-scraper-studio
+          path: studio/
+          retention-days: 7
+          if-no-files-found: ignore
