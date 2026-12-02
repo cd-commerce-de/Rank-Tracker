@@ -3,17 +3,18 @@ name: Track Temu only (no eBay)
 # Reads Temu keywords through the dedicated Temu Web Unlocker zone and saves the readings. It never touches eBay, Otto or Kaufland and
 # never uses the eBay zone.
 #
-# MONEY: it has six scheduled slots a day (see "schedule") and can be started by hand. Every run first works out what is STILL LEFT today (UTC) with
+# MONEY: it has thirteen scheduled slots a day (see "schedule") and can be started by hand. Every run first works out what is STILL LEFT today (UTC) with
 # no request at all (scripts/temu_todo.py). A keyword that already has a valid reading today is never read again; only keywords that were
 # blocked earlier today (blocked attempts were not billed when measured; compare the Temu zone's usage page now and then) or that have not been tried yet are attempted. When nothing is left the run
 # stops after that check and no Bright Data request is made. A keyword is therefore billed at most once per day.
 # A new UTC day starts at 00:00 UTC (08:00 in the Philippines): then every keyword is due again.
 on:
   schedule:
-    # Every 4 hours at 30 minutes past: 00:30, 04:30, 08:30, 12:30, 16:30, 20:30 UTC (08:30, 12:30, 16:30, 20:30, 00:30, 04:30 in the Philippines).
-    # GitHub starts scheduled runs late and drops many of them (on 2026-11-26 only ONE of the three slots ran), so there are six slots: every run that
-    # does start retries what is still blocked or untried today. A run that finds nothing left stops after the check (about 30 seconds, no request).
-    - cron: "30 */4 * * *"
+    # Every 2 hours at 30 minutes past (00:30, 02:30 ... 22:30 UTC = 08:30, 10:30 ... 06:30 in the Philippines), plus a last-chance slot at 23:50 UTC.
+    # GitHub starts scheduled runs late and drops many of them (on 2026-11-26 only ONE of the three slots ran), so there are many slots: every run that
+    # does start retries what is still blocked or untried today. A run that finds nothing left stops after the check (about 30 seconds, no request, no cost).
+    - cron: "30 */2 * * *"
+    - cron: "50 23 * * *"
   workflow_dispatch:
     inputs:
       attempts:
