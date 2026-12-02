@@ -22,6 +22,7 @@ import config_loader
 import otto_rank_tracker as classic
 
 ID_OK = re.compile(r"^[A-Z][A-Za-z0-9]{4,14}$")
+OTTO_REFUSAL = re.compile(r"hat nicht geklappt|hoppla|entschuldigung|zugriff.*verweigert|access denied|robot|captcha|blocked", re.I)
 REAL_PAGE_AT_LEAST = 20        # a results page has up to 120 cards; fewer than this means a partial, blocked or error page
 
 
@@ -107,10 +108,10 @@ def read_run(data):
     rows = [d for d in walk(data) if product_id_of(d)]
     errors, seen = [], set()
     for d in walk(data):
-        e = d.get("error")
-        if isinstance(e, str) and e.strip() and e.strip() not in seen:
-            seen.add(e.strip())
-            errors.append(e.strip()[:200])
+        for k, e in d.items():                       # error, error_value, error_message ...: whatever the AI named it
+            if "error" in str(k).lower() and isinstance(e, str) and e.strip() and e.strip() not in seen:
+                seen.add(e.strip())
+                errors.append(e.strip()[:200])
     positions = [position_of_row(r) for r in rows]
     if rows and all(p is not None for p in positions):
         rows = [rows[k] for k in sorted(range(len(rows)), key=lambda k: (positions[k], k))]      # the scraper's own position wins over document order
@@ -168,6 +169,9 @@ def report(path: str, keyword: str):
         verdict = f"RESULTS with a warning: {n} products, but the scraper also reported an error text (above). Check that the list is a real page before relying on it."
     elif n:
         verdict = f"PARTIAL: only {n} products (a full page has up to 120). Probably a blocked or lazily loaded page: describe the page better to the AI (heal the scraper) or compare with the page in a browser."
+    elif r["errors"] and OTTO_REFUSAL.search(" ".join(r["errors"])):
+        verdict = (f"REFUSED BY OTTO: the scraper reached Otto but got Otto's own error page ({r['errors'][0]!r}) instead of products, the same kind of refusal the Web Unlocker got. "
+                   "The scraper itself works (it reported what the page said). Check in Bright Data's usage whether this answer was charged.")
     elif r["errors"]:
         verdict = f"NO RESULTS: the scraper returned no product cards, and said: {r['errors'][0]}. The cause is that message; check whether it describes a bot-protection or error page."
     elif data in ([], {}, None, ""):

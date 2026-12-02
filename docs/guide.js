@@ -180,7 +180,7 @@ window.RT_GUIDE = {
         {
           id: "sym-blocked", q: "What does ? mean, and how is it fixed?",
           a: `<p><span class="chip r-blocked">?</span> means <b>blocked</b>: the tracker tried, but the marketplace did not give a usable results page (bot protection or a temporary error). It says <b>nothing about your ranking</b>: it is not counted as “lost” and it is left out of visibility and averages.</p>
-              <p><b>How the tracker deals with it.</b> It tries again by itself, the same day. Temu has its own workflow that retries blocked keywords every 4 hours (up to 12 tries per keyword each time). eBay and Kaufland retry pages they cannot read, and the hourly pick-up completes what is still missing. When a retry works, the ? turns into a number. A ? from an earlier day stays, because a position can only be read at the moment it is checked.</p>
+              <p><b>How the tracker deals with it.</b> It tries again by itself, the same day. Temu has its own workflow that retries blocked keywords every 2 hours, with a last try at 23:50 UTC (up to 12 tries per keyword each time). eBay and Kaufland retry pages they cannot read, and the hourly pick-up completes what is still missing. When a retry works, the ? turns into a number. A ? from an earlier day stays, because a position can only be read at the moment it is checked.</p>
               <p><b>What you can do.</b> Normally nothing: look again later the same day. If the same product or keyword shows ? for several days in a row, tell us with the Help button. Please do not delete and re-add rows: it does not help, and a keyword that already has a good reading today is never read again that day.</p>
               <p>Otto is blocked most of the time at the moment, so Otto shows ? or · for most keywords.</p>`
         },
@@ -216,7 +216,7 @@ window.RT_GUIDE = {
           a: `<ul>
                 <li><b>Once a day, a full check</b> of everything: scheduled for 05:17 UTC (13:17 in the Philippines, 06:17 in Germany in winter).</li>
                 <li><b>Every hour, a quick pick-up</b> that only reads what is new (new projects, products and keywords) and completes what is missing.</li>
-                <li><b>Temu retries every 4 hours</b> (00:30, 04:30, 08:30, 12:30, 16:30 and 20:30 UTC): keywords that were blocked today are tried again.</li>
+                <li><b>Temu retries every 2 hours</b> (at :30 past every even hour UTC, last try 23:50 UTC): keywords that were blocked today are tried again.</li>
               </ul>
               <p>GitHub, which runs the tracker, often starts scheduled runs late and sometimes skips one, so a run can slip by hours. <b>“Last checked”</b> at the top shows when the newest reading was taken. After a run, the dashboard shows the new data within about a minute: refresh the page.</p>`
         },
@@ -517,7 +517,7 @@ window.RT_GUIDE = {
           a: `<ul>
                 <li><b>Einmal am Tag eine vollständige Prüfung</b> von allem: geplant um 05:17 UTC (13:17 auf den Philippinen, im Winter 06:17 in Deutschland).</li>
                 <li><b>Jede Stunde eine kurze Nachholung</b>, die nur liest, was neu ist (neue Projekte, Produkte und Keywords), und ergänzt, was fehlt.</li>
-                <li><b>Temu versucht es alle 4 Stunden erneut</b> (00:30, 04:30, 08:30, 12:30, 16:30 und 20:30 UTC): Heute blockierte Keywords werden noch einmal versucht.</li>
+                <li><b>Temu versucht es alle 2 Stunden erneut</b> (jeweils :30 nach jeder geraden UTC-Stunde, letzter Versuch 23:50 UTC): Heute blockierte Keywords werden noch einmal versucht.</li>
               </ul>
               <p>GitHub, wo der Tracker läuft, startet geplante Läufe oft verspätet und überspringt manchmal einen, ein Lauf kann sich also um Stunden verschieben. <b>„Zuletzt geprüft“</b> oben zeigt, wann der neueste Wert erfasst wurde. Nach einem Lauf zeigt das Dashboard die neuen Daten innerhalb etwa einer Minute: Laden Sie die Seite neu.</p>`
         },
