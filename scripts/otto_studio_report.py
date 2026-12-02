@@ -57,36 +57,69 @@ def truthy(v) -> bool:
     return v is True or str(v).strip().lower() in ("true", "yes", "1", "ja")
 
 
+POS_KEYS = ("position", "rank", "index", "pos")
+SHORT_ID = re.compile(r"^S0[A-Z0-9]{4,12}$")      # Otto's own product codes look like S01J20B5IBJ
+
+
 def product_id_of(row: dict):
+    """The Otto product ID of a row, whatever the scraper called its fields: the product_id field, else any text in the row that holds a product
+    address (.../p/name-S01J20B5IBJ/), else an id/sku field that looks like an Otto code."""
     pid = str(row.get("product_id") or "").strip()
     if ID_OK.match(pid):
         return pid
-    for key in ("product_url", "url", "link", "href"):
-        m = classic.PRODUCT_ID_RE.search(str(row.get(key) or ""))
-        if m:
-            return m.group(1)
+    for v in row.values():
+        if isinstance(v, str):
+            m = classic.PRODUCT_ID_RE.search(v)
+            if m:
+                return m.group(1)
+    for key in ("id", "sku", "productId", "product"):
+        v = str(row.get(key) or "").strip()
+        if SHORT_ID.match(v):
+            return v
     return None
+
+
+def position_of_row(row: dict):
+    for k in POS_KEYS:
+        v = row.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return int(v)
+        if isinstance(v, str) and v.strip().isdigit():
+            return int(v.strip())
+    return None
+
+
+def is_sponsored(row: dict) -> bool:
+    return any(truthy(v) for k, v in row.items() if "sponsor" in k.lower() or k.lower() in ("is_ad", "ad", "anzeige", "advert"))
+
+
+def shape_of(data, limit=400) -> str:
+    """What the output looks like, so a zero can be understood instead of guessed at."""
+    top = type(data).__name__ + (f" with {len(data)} entries" if isinstance(data, (list, dict)) else "")
+    first = data[0] if isinstance(data, list) and data else (data if isinstance(data, dict) else None)
+    keys = (" | fields of the first entry: " + ", ".join(sorted(map(str, first.keys()))[:20])) if isinstance(first, dict) else ""
+    raw = json.dumps(data, ensure_ascii=False)
+    return f"{top}{keys}\n  start of the raw output: {raw[:limit]}{'...' if len(raw) > limit else ''}"
 
 
 def read_run(data):
     """-> dict(ids=[ordered product ids], sponsored=int, cards=int, errors=[str])"""
-    rows = [d for d in walk(data) if any(k in d for k in ("product_id", "product_url"))]
+    rows = [d for d in walk(data) if product_id_of(d)]
     errors, seen = [], set()
     for d in walk(data):
         e = d.get("error")
         if isinstance(e, str) and e.strip() and e.strip() not in seen:
             seen.add(e.strip())
             errors.append(e.strip()[:200])
-    positions = [r.get("position") for r in rows]
-    if rows and all(isinstance(p, (int, float)) or (isinstance(p, str) and p.strip().isdigit()) for p in positions):
-        order = sorted(range(len(rows)), key=lambda k: (int(float(positions[k])), k))      # the scraper's own position field wins over document order
-        rows = [rows[k] for k in order]
+    positions = [position_of_row(r) for r in rows]
+    if rows and all(p is not None for p in positions):
+        rows = [rows[k] for k in sorted(range(len(rows)), key=lambda k: (positions[k], k))]      # the scraper's own position wins over document order
     ids, sponsored = [], 0
     for r in rows:
-        pid = product_id_of(r)
-        if truthy(r.get("is_sponsored")):
+        if is_sponsored(r):
             sponsored += 1
-        if pid and pid not in ids:
+        pid = product_id_of(r)
+        if pid not in ids:
             ids.append(pid)
     return {"ids": ids, "sponsored": sponsored, "cards": len(rows), "errors": errors}
 
@@ -113,11 +146,14 @@ def report(path: str, keyword: str):
         data = json.load(f)
     r = read_run(data)
     n = len(r["ids"])
+    shape = shape_of(data)
     print(f"Scraper Studio output for the Otto search {keyword!r}: {r['cards']} card rows, {n} different product IDs, {r['sponsored']} marked as ads.")
     if n:
         print("  first IDs in page order: " + ", ".join(r["ids"][:8]))
     if r["errors"]:
         print("  the scraper reported: " + " | ".join(r["errors"][:3]))
+    if n < REAL_PAGE_AT_LEAST:
+        print("  what the output looks like: " + shape)
     items = our_otto_items(keyword)
     shown = [i for i in items if i[3]] or items
     lines = []
@@ -132,14 +168,19 @@ def report(path: str, keyword: str):
         verdict = f"RESULTS with a warning: {n} products, but the scraper also reported an error text (above). Check that the list is a real page before relying on it."
     elif n:
         verdict = f"PARTIAL: only {n} products (a full page has up to 120). Probably a blocked or lazily loaded page: describe the page better to the AI (heal the scraper) or compare with the page in a browser."
+    elif r["errors"]:
+        verdict = f"NO RESULTS: the scraper returned no product cards, and said: {r['errors'][0]}. The cause is that message; check whether it describes a bot-protection or error page."
+    elif data in ([], {}, None, ""):
+        verdict = "NO RESULTS: the scraper ran but returned an empty result. Not enough to say why (a blocked page and a scraper that matched nothing look the same). Open the scraper in Bright Data and test it on the page."
     else:
-        verdict = "NO RESULTS: the scraper returned no product cards" + (f" ({r['errors'][0]})" if r["errors"] else "") + ". Otto's bot protection probably stopped it, as it did the Web Unlocker."
+        verdict = ("NO CARDS RECOGNISED: the scraper returned data, but no Otto product link could be found in it (see 'what the output looks like'). Either Otto showed it "
+                   "a protection or error page, or it used field names without product links. This is not yet an answer about Otto: look at the raw output (saved as an artifact).")
     print(f"\nVerdict: {verdict}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         try:
             with open(summary, "a", encoding="utf-8") as f:
-                f.write(f"### Otto via Scraper Studio, {keyword!r}\n\n{r['cards']} card rows, {n} product IDs, {r['sponsored']} ads.\n\n" + ("\n".join(lines).replace("  ", "- ") + "\n\n" if lines else "") + f"**{verdict.replace('$', 'USD ')}**\n")
+                f.write(f"### Otto via Scraper Studio, {keyword!r}\n\n{r['cards']} card rows, {n} product IDs, {r['sponsored']} ads.\n\n" + (f"What the output looks like: `{shape[:700]}`\n\n".replace("\n", " ") if n < REAL_PAGE_AT_LEAST else "") + ("\n".join(lines).replace("  ", "- ") + "\n\n" if lines else "") + f"**{verdict.replace('$', 'USD ')}**\n")
         except OSError:
             pass
     return verdict
