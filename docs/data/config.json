@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-26T15:16:00+00:00",
+  "updated": "2026-12-02T07:33:27+00:00",
   "ebay_postcode": "36179",
   "projects": [
     {
@@ -4063,6 +4063,28 @@
             "ph plus pool",
             "ph heber pool",
             "pool ph plus"
+          ]
+        }
+      ]
+    },
+    {
+      "project_id": "brs-office-chairs",
+      "project_name": "BRS (Office Chairs)",
+      "items": [
+        {
+          "item_key": "ebay-DE-840184475582",
+          "marketplace": "ebay",
+          "country": "DE",
+          "product_id": "840184475582",
+          "sku": "BRS01-FBM",
+          "label": "",
+          "source": "web",
+          "keywords": [
+            "bürostuhl",
+            "schreibtischstuhl",
+            "bürostuhl ergonomisch",
+            "ergonomischer bürostuhl",
+            "office chair"
           ]
         }
       ]
