@@ -18,6 +18,7 @@ checked for a keyword.
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -265,7 +266,13 @@ def main():
     today = date.today().isoformat()
     # Only rows already made by THIS tracker count as "checked today". A row made earlier today by the
     # eBay API (before the product was switched to source=web) is replaced by the website result.
-    seen_today = {(r["project_id"], r["item_key"], r["keyword"]) for r in history if r["date"] == today and r.get("source") == "web"}
+    # REFRESH_KEYWORDS (the "Run workflow" box of the main workflow): keywords to read AGAIN today even though they already have a website
+    # reading, one per line or separated by ";" or "|". Their old reading of today is replaced by the new one. Costs one request per keyword.
+    refresh = {k.strip().lower() for k in re.split(r"[\n;|]", os.environ.get("REFRESH_KEYWORDS", "")) if k.strip()}
+    if refresh:
+        print(f"Forced refresh of today's reading for: {', '.join(sorted(refresh))}")
+    seen_today = {(r["project_id"], r["item_key"], r["keyword"]) for r in history
+                  if r["date"] == today and r.get("source") == "web" and r["keyword"].strip().lower() not in refresh}
     only_new = os.environ.get("ONLY_NEW") == "1"
     known_any = {(r["project_id"], r["item_key"], r["keyword"]) for r in history}
     # Hourly pick-ups also retry keywords that failed in today's full run, but only after that run has happened
@@ -334,7 +341,7 @@ def main():
                         continue
                     unreadable_in_a_row = 0
                     counted.clear()
-                    history = [r for r in history if not (r["date"] == today and r.get("source") != "web"
+                    history = [r for r in history if not (r["date"] == today and (r.get("source") != "web" or keyword.strip().lower() in refresh)
                                and (r["project_id"], r["item_key"], r["keyword"]) == key)]
                     history.append({
                         "date": today,
