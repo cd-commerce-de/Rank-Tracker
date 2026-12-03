@@ -10,7 +10,12 @@ on:
     #    button and no token). If nothing is new, the run ends in seconds.
     #    GitHub may start scheduled runs a little late.
     - cron: "20 * * * *"
-  workflow_dispatch: {}   # the "Sync now" button / "Run workflow" on GitHub: a full check
+  workflow_dispatch:      # the "Sync now" button / "Run workflow" on GitHub: a full check
+    inputs:
+      refresh_keywords:
+        description: "Optional: eBay keywords to read AGAIN today (one per line or separated by ;). Replaces today's reading; costs one request each."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -109,6 +114,7 @@ jobs:
           EBAY_WEB_GEO_MODE: "auto"
           # How many keyword pages are requested at the same time (1 = one after another). Same number of requests.
           EBAY_WEB_WORKERS: "3"
+          REFRESH_KEYWORDS: ${{ inputs.refresh_keywords }}
         run: python scripts/ebay_web_tracker.py
 
       - name: Run Otto rank tracker
