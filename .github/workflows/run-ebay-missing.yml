@@ -1,0 +1,72 @@
+name: Track eBay - only keywords not read today
+
+# Reads ONLY the eBay keywords that have no website reading yet today (UTC) - the ones that show a dot (.) for today in the dashboard.
+# It never touches Otto, Kaufland, Temu or the eBay API. A keyword that already has a reading today is never read again, so
+# running this twice costs nothing the second time (the first step checks what is missing without any request).
+# Past days cannot be filled in: a reading belongs to the day it was taken.
+on:
+  workflow_dispatch:
+    inputs:
+      attempts:
+        description: "Tries per keyword page (1-6)"
+        required: false
+        default: "4"
+
+permissions:
+  contents: write
+
+# Same lock as the main workflow: never both at once, so a keyword is never read twice at the same moment.
+concurrency:
+  group: track-ranks
+  cancel-in-progress: false
+
+jobs:
+  ebay-missing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TRACKING_SHEET_CSV_URL: ${{ secrets.TRACKING_SHEET_CSV_URL }}
+      EBAY_DEFAULT_SOURCE: "web"
+      RANK_STORAGE: "monthly"
+      BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
+      BRIGHTDATA_ZONE: ${{ secrets.BRIGHTDATA_ZONE }}
+      EBAY_WEB_MAX_PAGES: "1"
+      EBAY_WEB_PAGE_SIZE: "60"
+      EBAY_WEB_GEO_MODE: "auto"
+      EBAY_WEB_WORKERS: "3"
+      EBAY_WEB_ATTEMPTS: ${{ inputs.attempts || '4' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: What is missing today? (no request, no cost)
+        id: todo
+        run: python scripts/ebay_todo.py
+
+      - name: Read the missing eBay keywords
+        if: steps.todo.outputs.todo != '0'
+        run: python scripts/ebay_web_tracker.py
+
+      - name: Commit the readings
+        if: steps.todo.outputs.todo != '0'
+        run: bash scripts/commit_data.sh commit "Update eBay ranks (missing keywords)" docs/data/ranks docs/data/ranks.json docs/data/competitors
+
+      - name: Keep the readings if they could not be saved
+        if: failure() && steps.todo.outputs.todo != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsaved-ebay-readings
+          path: docs/data
+          retention-days: 7
+
+      - name: Nothing missing
+        if: steps.todo.outputs.todo == '0'
+        run: echo "Every eBay keyword already has a website reading for today (UTC). No request was made."
