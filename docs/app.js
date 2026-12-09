@@ -13,7 +13,7 @@ let ALL_ROWS = [];
 let IS_DEMO = false;
 let PROJECTS = {};   // project_id -> { project_id, project_name, items: { item_key: {...} }, rows: [] }
 let SETTINGS = {};   // docs/settings.json
-const APP_VERSION = "2026-12-09.2";   // must equal the scripts' VERSION (config_loader.py); shown in the footer
+const APP_VERSION = "2026-12-09.3";   // must equal the scripts' VERSION (config_loader.py); shown in the footer
 let CONFIG = null;   // docs/data/config.json: the products + keywords that are in the sheet TODAY (with SKU and name)
 let state = { projectId: null, marketplace: null, itemKey: null, range: "daily", days: 30, basis: "all", q: "", filter: "all", sort: { key: "now", dir: 1 }, helpOpen: false, view: "ranks", compKw: null, compDate: null, compDays: 30 };
 let LAST_GRID = null; // what the grid currently shows, used by CSV export
@@ -84,6 +84,7 @@ const I18N = {
     pjDup: "Duplicate product ID {x} (listed once).", pjOttoWarn: "Otto currently blocks automatic reading, so its rows may stay empty.",
     pjEstimate: "Rough cost: about {usd} a month (one check a day; eBay, Otto and Kaufland at $1.50 per 1,000 requests and Kaufland reads 2 pages; Temu adds $1 per 1,000 successful reads).",
     pjBadImage: "That picture address is not an https link or a Google Drive link.", pjClose: "Close",
+    pjPicUploadBtn: "Upload image", pjPicSavedSimple: "Picture saved. It appears for everyone in about a minute.", pjPicNoResizeSimple: "This browser cannot prepare the picture. Please try another browser.",
     pjPicSave: "Save picture as {file}", pjPicSaving: "Saving…",
     pjPicSaved: "Saved to {repo}. It is used in preference to a picture address in your sheet. GitHub Pages needs about a minute to publish it for everyone; here you already see it.",
     pjPicNeedName: "Enter the project name first: the picture is saved under the project's ID.", pjPicNeedToken: "Connect GitHub below first (one-time setup).",
@@ -247,6 +248,7 @@ const I18N = {
     pjDup: "Doppelte Produkt-ID {x} (nur einmal aufgeführt).", pjOttoWarn: "Otto blockiert derzeit das automatische Auslesen, die Zeilen können daher leer bleiben.",
     pjEstimate: "Grobe Kosten: etwa {usd} pro Monat (eine Prüfung täglich; eBay, Otto und Kaufland zu 1,50 $ pro 1.000 Anfragen, Kaufland liest 2 Seiten; bei Temu kommt 1 $ pro 1.000 erfolgreichen Abrufen dazu).",
     pjBadImage: "Diese Bildadresse ist weder ein https-Link noch ein Google-Drive-Link.", pjClose: "Schließen",
+    pjPicUploadBtn: "Bild hochladen", pjPicSavedSimple: "Bild gespeichert. Es erscheint nach etwa einer Minute für alle.", pjPicNoResizeSimple: "Dieser Browser kann das Bild nicht aufbereiten. Bitte versuchen Sie einen anderen Browser.",
     pjPicSave: "Bild als {file} speichern", pjPicSaving: "Wird gespeichert…",
     pjPicSaved: "In {repo} gespeichert. Es hat Vorrang vor einer Bildadresse in Ihrer Tabelle. GitHub Pages braucht etwa eine Minute, um es für alle zu veröffentlichen; hier sehen Sie es schon.",
     pjPicNeedName: "Bitte zuerst den Projektnamen eingeben: das Bild wird unter der Projekt-ID gespeichert.", pjPicNeedToken: "Bitte zuerst unten GitHub verbinden (einmalige Einrichtung).",
@@ -1078,9 +1080,11 @@ function ghErrorText(r) {
   }
 }
 
-function pjPicWidgetHTML() {
+function pjPicWidgetHTML(simple = false) {
+  // simple = the project's menu window: ONE button, "Upload image" (choose the file, it is saved at once)
   return `<div class="pj-pic" id="pjw">
-    <label class="pj-field"><span>${esc(t("pjPicFile"))}</span><input type="file" id="pjwFile" accept="image/*" /></label>
+    ${simple ? `<div class="pj-actions"><button type="button" class="btn primary" id="pjwPick">${esc(t("pjPicUploadBtn"))}</button></div><input type="file" id="pjwFile" accept="image/*" hidden />`
+             : `<label class="pj-field"><span>${esc(t("pjPicFile"))}</span><input type="file" id="pjwFile" accept="image/*" /></label>`}
     <div class="pj-bad" id="pjwNoResize" hidden></div>
     <div class="pj-dl" id="pjwActions" hidden>
       <div class="pj-actions"><button type="button" class="btn primary" id="pjwSave"></button><a class="btn" id="pjwDl"></a></div>
@@ -1096,8 +1100,8 @@ function bindPicWidget(r, getId, hooks = {}) {
   let blob = null, busy = false;
   const status = (kind, text) => { const el = q("#pjwStatus"); el.hidden = !text; el.className = "pj-msg " + kind; el.textContent = text || ""; };
   function renderActions() {
-    q("#pjwActions").hidden = !blob;
-    if (!blob) return;
+    q("#pjwActions").hidden = !blob || !!hooks.auto;
+    if (!blob || hooks.auto) return;
     const id = getId(), file = `${id || "…"}.jpg`, dl = q("#pjwDl"), save = q("#pjwSave");
     dl.download = file; dl.href = PJ.blob || "#"; dl.textContent = t("pjPicDownload", { file });
     save.textContent = busy ? t("pjPicSaving") : t("pjPicSave", { file }); save.disabled = busy || !id;
@@ -1123,6 +1127,7 @@ function bindPicWidget(r, getId, hooks = {}) {
       const c = await ghCheck(v);
       if (!c.ok) { status("err", ghErrorText(c)); return; }
       lsSet(GH_TOKEN_KEY, v); status("ok", t("pjGhConnected", { login: c.login })); renderGh(); renderActions();
+      if (hooks.auto && blob) doSave();
     };
     q("#pjwGhConnect").addEventListener("click", go);
     q("#pjwToken").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
@@ -1133,11 +1138,12 @@ function bindPicWidget(r, getId, hooks = {}) {
     const b = await resizeImageFile(f);
     if (PJ.blob) URL.revokeObjectURL(PJ.blob);
     blob = b; PJ.blob = b ? URL.createObjectURL(b) : null;
-    const nr = q("#pjwNoResize"); nr.hidden = !!b; nr.textContent = b ? "" : t("pjPicNoResize", { file: `${getId() || "<project id>"}.jpg` });
+    const nr = q("#pjwNoResize"); nr.hidden = !!b; nr.textContent = b ? "" : (hooks.auto ? t("pjPicNoResizeSimple") : t("pjPicNoResize", { file: `${getId() || "<project id>"}.jpg` }));
     renderActions();
     if (b && hooks.onBlob) hooks.onBlob();
+    if (b && hooks.auto) doSave();
   });
-  q("#pjwSave").addEventListener("click", async () => {
+  async function doSave() {
     const id = getId();
     if (!id) { status("err", t("pjPicNeedName")); return; }
     const tok = ghToken();
@@ -1147,10 +1153,12 @@ function bindPicWidget(r, getId, hooks = {}) {
     busy = false; renderActions();
     if (!res.ok) { status("err", ghErrorText(res)); return; }
     PJ.fresh[id] = res.dataUrl; rememberFresh();
-    status("ok", t("pjPicSaved", { repo: ghTarget().repo }));
+    status("ok", hooks.auto ? t("pjPicSavedSimple") : t("pjPicSaved", { repo: ghTarget().repo }));
     if (state.page === "projects") renderProjectsBody();     // the card shows the new picture at once
     if (hooks.onSaved) hooks.onSaved();
-  });
+  }
+  q("#pjwSave").addEventListener("click", doSave);
+  const pick = q("#pjwPick"); if (pick) pick.addEventListener("click", () => q("#pjwFile").click());
   r.addEventListener("input", renderActions);               // the project name (create window) decides the file name
   renderGh(); renderActions();
 }
@@ -1169,13 +1177,13 @@ function openPjEdit(id) {
   const e = projectList().find((x) => x.id === id); if (!e) return;
   const file = `${id}.jpg`;
   const r = openPjModal(t("pjEditTitle"), `${pjHeadHTML(e)}
-    <label class="pj-field"><span>${esc(t("pjPicUrl"))}</span><input type="text" id="pjeUrl" placeholder="${esc(t("pjPicUrlPh"))}" value="${esc(/^https?:/.test(e.image) ? e.image : "")}" /></label>
+    <input type="hidden" id="pjeUrl" value="${esc(/^https?:/.test(e.image) ? e.image : "")}" />
     <div class="pj-bad" id="pjeBad" hidden>${esc(t("pjBadImage"))}</div>
-    ${pjPicWidgetHTML()}
+    ${pjPicWidgetHTML(true)}
     <label class="pj-field"><span>${esc(t("pjTagsLabel"))}</span><input type="text" id="pjeTags" value="${esc(e.tags.join(", "))}" /></label>
     <label class="pj-field"><span>${esc(t("pjNoteLabel"))}</span><input type="text" id="pjeNote" maxlength="280" value="${esc(e.note)}" /></label>
     <div class="pj-out"><b>${esc(t("pjCells"))}</b><table class="pj-table sm"><tbody>
-      <tr><td><code>project</code></td><td>${esc(e.name)}</td></tr><tr><td><code>image</code></td><td id="pjeCellImg"></td></tr><tr><td><code>tags</code></td><td id="pjeCellTags"></td></tr><tr><td><code>note</code></td><td id="pjeCellNote"></td></tr></tbody></table>
+      <tr><td><code>project</code></td><td>${esc(e.name)}</td></tr><tr hidden><td><code>image</code></td><td id="pjeCellImg"></td></tr><tr><td><code>tags</code></td><td id="pjeCellTags"></td></tr><tr><td><code>note</code></td><td id="pjeCellNote"></td></tr></tbody></table>
       <p class="pj-help">${esc(t("pjCellsHow"))}</p></div>
     <div class="pj-actions"><button type="button" class="btn primary" id="pjeCopy">${esc(t("pjCopyCells"))}</button>${SETTINGS.sheet_url ? `<a class="btn" href="${esc(SETTINGS.sheet_url)}" target="_blank" rel="noopener">${esc(t("pjOpenSheet"))}</a>` : ""}</div>`);
   const q = (s) => r.querySelector(s), cell = () => ({ img: q("#pjeUrl").value.trim(), tags: q("#pjeTags").value.trim(), note: q("#pjeNote").value.trim() });
@@ -1193,7 +1201,7 @@ function openPjEdit(id) {
     }
   };
   r.addEventListener("input", refresh);
-  bindPicWidget(r, () => id, { onBlob: () => { q("#pjeUrl").value = ""; refresh(); }, onSaved: () => refresh() });
+  bindPicWidget(r, () => id, { auto: true, onBlob: () => { q("#pjeUrl").value = ""; refresh(); }, onSaved: () => refresh() });
   q("#pjeCopy").addEventListener("click", () => { const c = cell(); pjCopy([e.name, c.img, c.tags, c.note].join("\t")); });
   refresh();
 }

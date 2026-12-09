@@ -56,7 +56,7 @@ window.RT_GUIDE = {
                 <li><b>Products tab:</b> add one row per product with <code>project</code>, <code>marketplace</code> (<code>ebay</code>, <code>kaufland</code> or <code>temu</code>), <code>country</code> (<code>DE</code>) and the <code>product_id</code> (see <a href="#/instructions/products" data-guide-link="products">Where do I find the product ID?</a>). <code>sku</code> and <code>name</code> are optional but make the dashboard easier to read.</li>
                 <li><b>Keywords tab:</b> add the project's keywords, one row each (<code>project</code>, <code>keyword</code>). Only add keywords that matter: every keyword is a paid lookup (see <a href="#/instructions/keywords" data-guide-link="keywords">Adding new keywords</a>).</li>
                 <li><b>Several marketplaces?</b> Fill in the <code>marketplace</code> column on <b>every</b> product row, and use the <code>marketplace</code> column of the Keywords tab to say where each keyword should be tracked (next question).</li>
-                <li><b>Optional:</b> add a picture, tags and a note to the project on the Projects page (see <a href="#/instructions/pictures" data-guide-link="pictures">Adding pictures</a>).</li>
+                <li><b>Optional:</b> add a picture to the project on the Projects page (see <a href="#/instructions/pictures" data-guide-link="pictures">Adding pictures</a>).</li>
                 <li><b>Wait for the next sync</b> (usually within the hour, see <a href="#/instructions/sync" data-guide-link="sync">Timing of the sync</a>).</li>
               </ol>
               <p><b>Tip:</b> the <b>+ Create project</b> button on the Projects page builds the rows for you, ready to copy into the sheet.</p>`
@@ -247,9 +247,9 @@ window.RT_GUIDE = {
           a: `<ol>
                 <li>Go to the <b>Projects</b> page and open the menu (⋯) of the project's card.</li>
                 <li>Choose <b>Picture, tags &amp; note</b>.</li>
-                <li>Choose a picture from your computer and press <b>Save picture as …</b>. The tracker shrinks the picture and saves it for you.</li>
+                <li>Click <b>Upload image</b> and choose a picture from your computer. The tracker shrinks it and saves it for you.</li>
               </ol>
-              <p>A saved picture appears for everyone after about a minute. In the same window you can also add tags (separated by commas) and a short note that is shown on the project card.</p>`
+              <p>A saved picture appears for everyone after about a minute. To replace a picture, upload a new one the same way.</p>`
         },
         {
           id: "pic-missing", q: "My picture does not show.",
@@ -320,7 +320,7 @@ window.RT_GUIDE = {
                 <li><b>Tab Products:</b> eine Zeile pro Produkt mit <code>project</code>, <code>marketplace</code> (<code>ebay</code>, <code>kaufland</code> oder <code>temu</code>), <code>country</code> (<code>DE</code>) und <code>product_id</code> (siehe <a href="#/instructions/products" data-guide-link="products">Wo finde ich die Produkt-ID?</a>). <code>sku</code> und <code>name</code> sind optional, machen das Dashboard aber lesbarer.</li>
                 <li><b>Tab Keywords:</b> die Keywords des Projekts, je eine Zeile (<code>project</code>, <code>keyword</code>). Tragen Sie nur Keywords ein, die wichtig sind: Jedes Keyword ist eine kostenpflichtige Abfrage (siehe <a href="#/instructions/keywords" data-guide-link="keywords">Neue Keywords hinzufügen</a>).</li>
                 <li><b>Mehrere Marktplätze?</b> Füllen Sie die Spalte <code>marketplace</code> in <b>jeder</b> Produktzeile aus und legen Sie mit der Spalte <code>marketplace</code> im Tab Keywords fest, wo jedes Keyword verfolgt werden soll (nächste Frage).</li>
-                <li><b>Optional:</b> Bild, Tags und Notiz zum Projekt auf der Projektseite hinzufügen (siehe <a href="#/instructions/pictures" data-guide-link="pictures">Bilder hinzufügen</a>).</li>
+                <li><b>Optional:</b> ein Bild zum Projekt auf der Projektseite hinzufügen (siehe <a href="#/instructions/pictures" data-guide-link="pictures">Bilder hinzufügen</a>).</li>
                 <li><b>Auf die nächste Aktualisierung warten</b> (meist innerhalb einer Stunde, siehe <a href="#/instructions/sync" data-guide-link="sync">Zeitpunkt der Aktualisierung</a>).</li>
               </ol>
               <p><b>Tipp:</b> Die Schaltfläche <b>+ Projekt erstellen</b> auf der Projektseite erzeugt die Zeilen für Sie, fertig zum Kopieren in die Tabelle.</p>`
@@ -511,9 +511,9 @@ window.RT_GUIDE = {
           a: `<ol>
                 <li>Öffnen Sie die <b>Projektseite</b> und das Menü (⋯) der Projektkarte.</li>
                 <li>Wählen Sie <b>Bild, Tags &amp; Notiz</b>.</li>
-                <li>Wählen Sie ein Bild von Ihrem Computer und klicken Sie auf <b>Bild als … speichern</b>. Der Tracker verkleinert das Bild und speichert es für Sie.</li>
+                <li>Klicken Sie auf <b>Bild hochladen</b> und wählen Sie ein Bild von Ihrem Computer. Der Tracker verkleinert es und speichert es für Sie.</li>
               </ol>
-              <p>Ein gespeichertes Bild erscheint nach etwa einer Minute für alle. Im selben Fenster können Sie auch Tags (durch Kommas getrennt) und eine kurze Notiz hinzufügen, die auf der Projektkarte angezeigt wird.</p>`
+              <p>Ein gespeichertes Bild erscheint nach etwa einer Minute für alle. Um ein Bild zu ersetzen, laden Sie auf dieselbe Weise ein neues hoch.</p>`
         },
         {
           id: "pic-missing", q: "Mein Bild wird nicht angezeigt.",
