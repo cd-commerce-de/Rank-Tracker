@@ -548,3 +548,15 @@ details.faq summary:hover { color: var(--color-accent-dark); }
 .guide-dot, .guide-dash { margin: 0 8px; font-size: 16px; }
 .faq-body .btn, .guide-lead .btn { margin: 4px 0; }
 @media (max-width: 900px) { .guide-layout { grid-template-columns: 1fr; } .guide-toc { position: static; flex-direction: row; flex-wrap: wrap; } .guide-toc b { width: 100%; } }
+
+/* ---------- Orange top bar (2026-12-09): the whole header line is the brand accent colour; text stays dark slate for contrast ---------- */
+.topbar { background: var(--color-accent); border-bottom: 1px solid var(--color-accent-dark); }
+.topbar h1, .topbar .updated { color: var(--color-primary); }
+.topbar .updated { opacity: .85; }
+.topbar-link, .topbar-back { color: var(--color-primary); }
+.topbar-link:hover, .topbar-back:hover, .topbar-link.active { background: rgba(255, 255, 255, .28); color: var(--color-primary); }
+.topbar .lang-toggle { background: rgba(255, 255, 255, .28); }
+.topbar .lang-toggle button { color: var(--color-primary); }
+.topbar .lang-toggle button.active { background: var(--color-white); }
+.topbar a.btn.help-btn { background: var(--color-white); border-color: var(--color-white); color: var(--color-primary); }
+.topbar a.btn.help-btn:hover { background: var(--neutral-50); }
