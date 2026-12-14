@@ -25,6 +25,7 @@ Products tab: product_id = the goods_id from the listing's address (goods.html?.
 """
 
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -111,6 +112,9 @@ def build_work(projects, history, today, only_new=False):
     (found, or "not in the top N") is DONE and is never read again that day. Only keywords that were BLOCKED today (a "?" row, which a
     later run replaces) or have no row yet are left. Bright Data bills only successful reads, so a keyword is billed at most once per day.
     """
+    # TEMU_KEYWORDS (the "keywords" box of the Temu-only workflow): read ONLY these keywords (one per line or separated by ";" or "|").
+    # The money rule below still applies: a keyword that already has a valid reading today is not read again.
+    only_kw = {k.strip().lower() for k in re.split(r"[\n;|]", os.environ.get("TEMU_KEYWORDS", "")) if k.strip()}
     done_today = {(r["project_id"], r["item_key"], r["keyword"]) for r in history if r["date"] == today and not r.get("blocked")}
     known_any = {(r["project_id"], r["item_key"], r["keyword"]) for r in history}
 
@@ -127,6 +131,8 @@ def build_work(projects, history, today, only_new=False):
             region = (item.get("country") or "DE").strip() or "DE"
             for keyword in item.get("keywords", []):
                 key = (project["project_id"], item["item_key"], keyword)
+                if only_kw and keyword.strip().lower() not in only_kw:
+                    continue
                 if key in done_today or (only_new and key in known_any):
                     continue
                 work.setdefault((region, keyword), []).append((project, item, target))

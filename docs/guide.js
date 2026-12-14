@@ -174,7 +174,7 @@ window.RT_GUIDE = {
         {
           id: "sym-blocked", q: "What does ? mean, and how is it fixed?",
           a: `<p><span class="chip r-blocked">?</span> means <b>blocked</b>: the tracker tried, but the marketplace did not give a usable results page (bot protection or a temporary error). It says <b>nothing about your ranking</b>: it is not counted as “lost” and it is left out of visibility and averages.</p>
-              <p><b>How the tracker deals with it.</b> It tries again by itself, the same day: blocked keywords are retried several times during the day (Temu every 2 hours), and what is still missing is completed at the next hourly pick-up. When a retry works, the ? turns into a number. A ? from an earlier day stays, because a position can only be read at the moment it is checked.</p>
+              <p><b>How the tracker deals with it.</b> It tries again by itself, the same day: blocked keywords are retried several times during the day (Temu every hour), and what is still missing is completed at the next hourly pick-up. When a retry works, the ? turns into a number. A ? from an earlier day stays, because a position can only be read at the moment it is checked.</p>
               <p><b>What you can do.</b> Normally nothing: look again later the same day. If the same product or keyword shows ? for several days in a row, tell us with the Help button. Please do not delete and re-add rows: it does not help, and a keyword that already has a good reading today is never read again that day.</p>
               <p>Otto is blocked most of the time at the moment, so Otto shows ? or · for most keywords.</p>`
         },
@@ -210,7 +210,7 @@ window.RT_GUIDE = {
           a: `<ul>
                 <li><b>Once a day, a full check</b> of everything: scheduled for 05:17 UTC (13:17 in the Philippines, 06:17 in Germany in winter).</li>
                 <li><b>Every hour, a quick pick-up</b> that only reads what is new (new projects, products and keywords) and completes what is missing.</li>
-                <li><b>Blocked keywords are retried during the day</b> (Temu every 2 hours): keywords that were blocked today are tried again.</li>
+                <li><b>Blocked keywords are retried during the day</b> (Temu every hour): keywords that were blocked today are tried again.</li>
               </ul>
               <p>Scheduled runs often start late and sometimes one is skipped, so a run can slip by hours. <b>“Last checked”</b> at the top shows when the newest reading was taken. After a run, the dashboard shows the new data within about a minute: refresh the page.</p>`
         },
@@ -438,7 +438,7 @@ window.RT_GUIDE = {
         {
           id: "sym-blocked", q: "Was bedeutet ? und wie wird es behoben?",
           a: `<p><span class="chip r-blocked">?</span> bedeutet <b>blockiert</b>: Der Tracker hat es versucht, aber der Marktplatz hat keine brauchbare Ergebnisseite geliefert (Bot-Schutz oder ein vorübergehender Fehler). Es sagt <b>nichts über Ihr Ranking</b>: Es zählt nicht als „verloren“ und fließt nicht in Sichtbarkeit und Durchschnitte ein.</p>
-              <p><b>Wie der Tracker damit umgeht.</b> Er versucht es von selbst noch einmal, am selben Tag: Blockierte Keywords werden mehrmals im Lauf des Tages erneut versucht (Temu alle 2 Stunden), und was noch fehlt, ergänzt die nächste stündliche Nachholung. Klappt ein neuer Versuch, wird aus dem ? eine Zahl. Ein ? von einem früheren Tag bleibt, denn eine Position lässt sich nur im Moment der Prüfung lesen.</p>
+              <p><b>Wie der Tracker damit umgeht.</b> Er versucht es von selbst noch einmal, am selben Tag: Blockierte Keywords werden mehrmals im Lauf des Tages erneut versucht (Temu jede Stunde), und was noch fehlt, ergänzt die nächste stündliche Nachholung. Klappt ein neuer Versuch, wird aus dem ? eine Zahl. Ein ? von einem früheren Tag bleibt, denn eine Position lässt sich nur im Moment der Prüfung lesen.</p>
               <p><b>Was Sie tun können.</b> Normalerweise nichts: Schauen Sie später am selben Tag noch einmal nach. Zeigt dasselbe Produkt oder Keyword mehrere Tage in Folge ?, melden Sie sich über die Schaltfläche „Hilfe“. Bitte löschen Sie Zeilen nicht und tragen sie nicht neu ein: Das hilft nicht, und ein Keyword mit einem guten Wert von heute wird am selben Tag nicht noch einmal gelesen.</p>
               <p>Otto ist derzeit meistens blockiert, deshalb zeigt Otto bei den meisten Keywords ? oder ·.</p>`
         },
@@ -474,7 +474,7 @@ window.RT_GUIDE = {
           a: `<ul>
                 <li><b>Einmal am Tag eine vollständige Prüfung</b> von allem: geplant um 05:17 UTC (13:17 auf den Philippinen, im Winter 06:17 in Deutschland).</li>
                 <li><b>Jede Stunde eine kurze Nachholung</b>, die nur liest, was neu ist (neue Projekte, Produkte und Keywords), und ergänzt, was fehlt.</li>
-                <li><b>Blockierte Keywords werden im Lauf des Tages erneut versucht</b> (Temu alle 2 Stunden): Heute blockierte Keywords werden noch einmal versucht.</li>
+                <li><b>Blockierte Keywords werden im Lauf des Tages erneut versucht</b> (Temu jede Stunde): Heute blockierte Keywords werden noch einmal versucht.</li>
               </ul>
               <p>Geplante Läufe starten oft verspätet und manchmal wird einer übersprungen, ein Lauf kann sich also um Stunden verschieben. <b>„Zuletzt geprüft“</b> oben zeigt, wann der neueste Wert erfasst wurde. Nach einem Lauf zeigt das Dashboard die neuen Daten innerhalb etwa einer Minute: Laden Sie die Seite neu.</p>`
         },
