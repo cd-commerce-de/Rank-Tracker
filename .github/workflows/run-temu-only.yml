@@ -20,6 +20,10 @@ on:
     - cron: "50 23 * * *"
   workflow_dispatch:
     inputs:
+      keywords:
+        description: "Optional: read ONLY these keywords (one per line or separated by ;). Blocked or untried ones are read; a keyword that already has a valid reading today is not read again."
+        required: false
+        default: ""
       attempts:
         description: "Tries per keyword (1-12). Failed tries cost nothing, only time."
         required: false
@@ -54,6 +58,7 @@ jobs:
       BRIGHTDATA_ZONE_TEMU: ${{ secrets.BRIGHTDATA_ZONE_TEMU }}
       # a scheduled run has no inputs: the part after || is what it uses
       TEMU_ATTEMPTS: ${{ inputs.attempts || '12' }}
+      TEMU_KEYWORDS: ${{ inputs.keywords }}
       TEMU_WORKERS: ${{ inputs.workers || '4' }}
       TEMU_MAX_MINUTES: ${{ inputs.max_minutes || '120' }}
     steps:
