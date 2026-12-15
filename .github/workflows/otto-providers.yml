@@ -1,0 +1,50 @@
+name: Otto providers lab
+
+# A diagnostic, run by hand. Sends ONE Otto keyword to each outside scraping service whose secret you added and reports whether real results came
+# back and where your Otto products are. Saves nothing and changes no data. Cost: cents per service.
+# Secrets (add only the ones you want to test; Settings > Secrets and variables > Actions):
+#   APIFY_TOKEN           Apify account > Settings > API & Integrations > API token   (tests two Otto actors)
+#   SCRAPFLY_KEY          Scrapfly dashboard > API key (free tier: 1,000 credits; an anti-bot request costs about 30)
+#   SCRAPEUNBLOCKER_KEY   ScrapeUnblocker dashboard > API key (500 free requests on sign-up)
+on:
+  workflow_dispatch:
+    inputs:
+      keyword:
+        description: "Keyword to search on Otto (blank = the first Otto keyword of your sheet)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: otto-providers
+  cancel-in-progress: false
+
+jobs:
+  providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TRACKING_SHEET_CSV_URL: ${{ secrets.TRACKING_SHEET_CSV_URL }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+      SCRAPFLY_KEY: ${{ secrets.SCRAPFLY_KEY }}
+      SCRAPEUNBLOCKER_KEY: ${{ secrets.SCRAPEUNBLOCKER_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Test the services
+        run: python scripts/otto_providers_lab.py "${{ inputs.keyword }}"
+      - name: Keep the raw answers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: otto-providers
+          path: otto-providers
+          if-no-files-found: ignore
+          retention-days: 7
