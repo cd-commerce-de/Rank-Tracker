@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T21:13:01+00:00",
+  "updated": "2026-12-23T17:56:27+00:00",
   "ebay_postcode": "36179",
   "projects": [
     {
@@ -771,24 +771,6 @@
           "country": "DE",
           "product_id": "186815055433",
           "sku": "KP01-SW-1X-KPD01-ebay",
-          "label": "",
-          "source": "web",
-          "keywords": [
-            "komposter",
-            "komposter garten",
-            "komposter metall",
-            "gitter",
-            "kompost",
-            "komposter garten metall",
-            "metallkomposter"
-          ]
-        },
-        {
-          "item_key": "ebay-DE-186825342747",
-          "marketplace": "ebay",
-          "country": "DE",
-          "product_id": "186825342747",
-          "sku": "KPD01-FBM",
           "label": "",
           "source": "web",
           "keywords": [
@@ -4085,6 +4067,28 @@
             "bürostuhl ergonomisch",
             "ergonomischer bürostuhl",
             "office chair"
+          ]
+        }
+      ]
+    },
+    {
+      "project_id": "kpd-metal-composter-lid",
+      "project_name": "KPD (Metal Composter Lid)",
+      "items": [
+        {
+          "item_key": "ebay-DE-186825342747",
+          "marketplace": "ebay",
+          "country": "DE",
+          "product_id": "186825342747",
+          "sku": "KPD01-FBM",
+          "label": "",
+          "source": "web",
+          "keywords": [
+            "komposter metall deckel",
+            "komposter metall",
+            "deckel für komposter",
+            "komposter deckel",
+            "metallkomposter deckel"
           ]
         }
       ]
