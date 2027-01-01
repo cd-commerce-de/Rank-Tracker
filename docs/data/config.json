@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T17:56:27+00:00",
+  "updated": "2027-01-01T18:56:09+00:00",
   "ebay_postcode": "36179",
   "projects": [
     {
@@ -4089,6 +4089,28 @@
             "deckel für komposter",
             "komposter deckel",
             "metallkomposter deckel"
+          ]
+        }
+      ]
+    },
+    {
+      "project_id": "kh01-clamp-holder",
+      "project_name": "KH01 (Clamp Holder)",
+      "items": [
+        {
+          "item_key": "ebay-DE-185784757745",
+          "marketplace": "ebay",
+          "country": "DE",
+          "product_id": "185784757745",
+          "sku": "KH01-1X-FBM",
+          "label": "",
+          "source": "web",
+          "keywords": [
+            "anhänger klemmhalter",
+            "klemmhalter anhänger",
+            "klemmhalter anhänger stütze",
+            "klemmhalter für anhänger",
+            "klemmhalter stützrad"
           ]
         }
       ]
